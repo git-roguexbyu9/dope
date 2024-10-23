@@ -20,6 +20,37 @@ class Looper(BaseAgent):
         self.verbose = False
         self.ws = {}
     
+    @property
+    def leverage(self):
+        n = self.loop_n
+        A = 1 - (self.pair_pool.ltv)**(n + 1)
+        B = 1 - self.pair_pool.ltv
+        return A/B
+
+    @classmethod
+    def leverage_from_loops(cls, loops, pair_pool):
+        LTV = pair_pool.ltv
+        n = loops
+        A = 1 - (pair_pool.ltv)**(n + 1)
+        B = 1 - pair_pool.ltv
+        return A / B 
+    
+    @classmethod
+    def loops_from_leverage(cls, leverage, pair_pool, epsilon=0.1, verbose=False):
+        max_leverage = 1/(1 - pair_pool.ltv)
+        if leverage > max_leverage:
+            print(f"Max leverage is {max_leverage: .3f}. Returning at max leverage {max_leverage - epsilon}.")
+            L = max_leverage - epsilon
+        else:
+            L = leverage
+
+        LTV = pair_pool.ltv
+        loops = int(np.log((1 - L * (1-LTV))) / np.log(LTV) - 1)
+        if verbose:
+            actual_leverage = cls.leverage_from_loops(loops, pair_pool)
+            print(f"Loops: {loops}, Actual leverage: {actual_leverage: .3f}")
+        return loops
+    
     def do_loop(
         self,
         init_capital,
